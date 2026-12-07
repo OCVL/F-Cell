@@ -12,6 +12,8 @@ from colorama import Fore
 from pymatreader import read_mat
 from tqdm import tqdm
 
+from ocvl.function.utility.read_ocx_frame import read_ocx_frame
+
 
 class ResourceType(Enum):
     CUSTOM = 1
@@ -37,8 +39,10 @@ def load_video(video_path, video_field=None):
     if isinstance(video_path, str):
         video_path = Path(video_path)
 
-    framerate = -1
+    framerate = -1.
 
+    meta = {"framerate": framerate}
+    res = None
     video_data = None
     match video_path.suffix:
         case ".avi":
@@ -75,12 +79,15 @@ def load_video(video_path, video_field=None):
                         break
 
             vid.release()
+            meta["framerate"] = framerate
+            res = Resource(dattype=ResourceType.IMAGE3D, name=os.path.basename(video_path), data=video_data, metadict=meta)
         case ".tif" | ".tiff":
             ret, video_data = cv2.imreadmulti(video_path)
             if not ret:
                 logger.warning("Failed to open tif: " + video_path)
                 return None
 
+            res = Resource(dattype=ResourceType.IMAGE3D, name=os.path.basename(video_path), data=video_data, metadict=meta)
         case ".mat":
             mat_data = read_mat(video_path)
             for field in video_field:
@@ -90,14 +97,23 @@ def load_video(video_path, video_field=None):
                     logger.warning("Failed to open video: " + video_path)
                     return None
 
-            video_data = mat_data
+                if len(mat_data.shape) == 3:
+                    res = Resource(dattype=ResourceType.IMAGE3D, name=os.path.basename(video_path), data=mat_data,
+                             metadict=meta)
+                elif len(mat_data.shape) == 4:
+                    res= Resource(dattype=ResourceType.IMAGE4D, name=os.path.basename(video_path), data=mat_data,
+                             metadict=meta)
 
         case ".npy":
-            pass
+            logger.warning("Numpy support has been disabled temporarily.")
+        case ".OCU" | ".OCT":
+            video_data, header = read_ocx_frame(video_path)
 
-    meta = {"framerate": framerate}
+            meta = meta | header
+            res = Resource(dattype=ResourceType.IMAGE4D, name=os.path.basename(video_path), data=video_data,
+                           metadict=meta)
 
-    return Resource(dattype=ResourceType.IMAGE3D, name=os.path.basename(video_path), data=video_data, metadict=meta)
+    return res
 
 def save_tiff_stack(stack_path, stack_data, scalar_mapper=None):
 

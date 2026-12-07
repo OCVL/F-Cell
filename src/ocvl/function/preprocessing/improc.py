@@ -358,28 +358,64 @@ def general_normxcorr2(template_im, reference_im, template_mask=None, reference_
 
 def simple_image_stack_align(im_stack, mask_stack=None, ref_idx=0, overlap =0.5):
     logger = logging.getLogger("ORG_Logger")
-    num_frames = im_stack.shape[-1]
-    shifts = [None] * num_frames
-    # flattened = flat_field(im_stack)
-    flattened = (im_stack)
 
-    logger.info(f"Performing a NCC-based alignment to frame #{ref_idx}")
-    pbar = tqdm(range(num_frames), bar_format=("%s{l_bar}%s{bar}%s{r_bar}" % (Fore.GREEN, Fore.GREEN, Fore.GREEN)), unit="frm")
+    if im_stack.shape == 3:
+        num_frames = im_stack.shape[-1]
+        shifts = [None] * num_frames
 
-    if mask_stack is not None:
-        for f2 in pbar:
-            pbar.set_description(f"Aligning frame {f2} of {num_frames}")
-            shift, val, xcorrmap = general_normxcorr2(flattened[..., f2], flattened[..., ref_idx],
-                                                      template_mask=mask_stack[..., f2],
-                                                      reference_mask=mask_stack[..., ref_idx],
-                                                      required_overlap=overlap)
-            #print("Found shift of: " + str(shift) + ", value of " + str(val))
-            shifts[f2] = shift
-    else:
-        for f2 in range(0, num_frames):
-            shift, val, xcorrmap = general_normxcorr2(flattened[..., f2], flattened[..., ref_idx], required_overlap=overlap)
-            #print("Found shift of: " + str(shift) + ", value of " + str(val))
-            shifts[f2] = shift
+        flattened = im_stack
+
+        logger.info(f"Performing a NCC-based alignment to frame #{ref_idx}")
+        pbar = tqdm(range(num_frames), bar_format=("%s{l_bar}%s{bar}%s{r_bar}" % (Fore.GREEN, Fore.GREEN, Fore.GREEN)),
+                    unit="frm")
+
+        if mask_stack is not None:
+            for f2 in pbar:
+                pbar.set_description(f"Aligning frame {f2} of {num_frames}")
+                shift, val, xcorrmap = general_normxcorr2(flattened[..., f2], flattened[..., ref_idx],
+                                                          template_mask=mask_stack[..., f2],
+                                                          reference_mask=mask_stack[..., ref_idx],
+                                                          required_overlap=overlap)
+                # print("Found shift of: " + str(shift) + ", value of " + str(val))
+                shifts[f2] = shift
+        else:
+            for f2 in range(0, num_frames):
+                shift, val, xcorrmap = general_normxcorr2(flattened[..., f2], flattened[..., ref_idx],
+                                                          required_overlap=overlap)
+                # print("Found shift of: " + str(shift) + ", value of " + str(val))
+                shifts[f2] = shift
+
+    elif im_stack.shape == 4:
+        num_frames = im_stack.shape[-1]
+        num_scanlines = im_stack.shape[2]
+        shifts = [None] * num_frames
+
+        flattened = im_stack
+
+        logger.info(f"Performing a NCC-based VOLUMETRIC alignment to frame #{ref_idx}")
+        pbar = tqdm(range(num_frames), bar_format=("%s{l_bar}%s{bar}%s{r_bar}" % (Fore.GREEN, Fore.GREEN, Fore.GREEN)),
+                    unit="frm")
+
+        if mask_stack is not None:
+            for f2 in pbar:
+                pbar.set_description(f"Aligning volume {f2} of {num_frames}")
+                shifts[f2] = []
+                for b in range(num_scanlines):
+                    shift, val, xcorrmap = general_normxcorr2(flattened[...,b, f2], flattened[..., ref_idx, f2],
+                                                              template_mask=mask_stack[...,b, f2],
+                                                              reference_mask=mask_stack[..., ref_idx, f2],
+                                                              required_overlap=overlap)
+                    logger.debug(f"Found shift of: {str(shift)}, value of {str(val)} for scanline {b} in frame {f2}.")
+                    shifts[f2].append(shift)
+        else:
+            for f2 in pbar:
+                pbar.set_description(f"Aligning volume {f2} of {num_frames}")
+                shifts[f2] = []
+                for b in range(num_scanlines):
+                    shift, val, xcorrmap = general_normxcorr2(flattened[..., b, f2], flattened[..., ref_idx, f2],
+                                                              required_overlap=overlap)
+                    logger.debug(f"Found shift of: {str(shift)}, value of {str(val)} for scanline {b} in frame {f2}.")
+                    shifts[f2].append(shift)
 
     return shifts
 
@@ -399,7 +435,9 @@ def simple_dataset_list_align(datasets, ref_idx):
     return shifts
 
 
-def optimizer_stack_align(im_stack, mask_stack, reference_idx, determine_initial_shifts=True, dropthresh=None, transformtype="affine", justalign=False):
+def optimizer_stack_align(im_stack, mask_stack,
+                          reference_idx, determine_initial_shifts=True,
+                          dropthresh=None, transformtype="affine", justalign=False):
     logger = logging.getLogger("ORG_Logger")
 
     num_frames = im_stack.shape[-1]
@@ -419,8 +457,8 @@ def optimizer_stack_align(im_stack, mask_stack, reference_idx, determine_initial
 
     for f in pbar:
         pbar.set_description(f"Refining frame {f+1} of {num_frames}")
-
-        eroded_mask[..., f] = binary_erosion(mask_stack[..., f], structure=np.ones((21, 21)))
+        masksize = tuple( 21 for i in range(mask_stack.shape-1) )
+        eroded_mask[..., f] = binary_erosion(mask_stack[..., f], structure=np.ones(masksize) )
 
     if determine_initial_shifts:
         initial_shifts = simple_image_stack_align(im_stack * eroded_mask, eroded_mask, reference_idx)

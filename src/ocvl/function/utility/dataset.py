@@ -568,8 +568,7 @@ def preprocess_dataset(dataset, params, reference_dataset=None):
 
             case "demotion":
                 if dataset.metadata[AcquisiPaths.META_PATH] is not None:
-                    # Temp until a better way of finding dmp files is found.
-                    #dumpfile = dataset.metadata[AcquisiTags.META_PATH].stem[0:-len("_acceptable_frames")]+".dmp"
+
                     with open(dataset.metadata[AcquisiPaths.META_PATH], "rb") as file:
                         pick = pickle.load(file, encoding='latin1')
 
