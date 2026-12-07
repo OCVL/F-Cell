@@ -31,8 +31,14 @@ import pandas as pd
 from colorama import Style, Fore
 from file_tag_parser.tags.file_tag_parser import FileTagParser
 from file_tag_parser.tags.json_format_constants import DataFormat, AcquisiPaths
-from matplotlib import pyplot as plt
+
 import matplotlib as mpl
+
+mpl.use('QtAgg')
+os.environ["QT_API"] = "pyside6"
+
+from matplotlib import pyplot as plt
+
 from datetime import datetime
 from matplotlib.lines import Line2D
 from scipy.stats import t, pearsonr
@@ -64,7 +70,6 @@ def iORG_summary_and_analysis(analysis_path = None, config_path = Path()):
     :return: The database of all data analyzed.
     """
 
-    mpl.use('qtagg')
     mpl.rcParams['lines.linewidth'] = 2.5
     mpl.rcParams['axes.spines.right'] = False
     mpl.rcParams['axes.spines.top'] = False

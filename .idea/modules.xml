@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/pyORG_Calculation.iml" filepath="$PROJECT_DIR$/.idea/pyORG_Calculation.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/f-cell.iml" filepath="$PROJECT_DIR$/.idea/f-cell.iml" />
     </modules>
   </component>
 </project>

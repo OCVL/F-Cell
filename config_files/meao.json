@@ -67,7 +67,7 @@
       "folder_name": "control"
     },
     "analysis_params": {
-      "modalities": ["760nm"],
+      "modalities": ["Confocal"],
       "output_folder": "Results",
       "output_subfolder": true,
       "output_subfolder_method": "DateTime",
@@ -93,13 +93,13 @@
         "units": "time",
         "start": -0.2,
         "stop": 0.2,
-        "fraction": 0.5
+        "fraction": 0.2
       },
       "standardization": {
         "method": "mean_sub",
         "type": "stim-relative",
         "units": "time",
-        "start": -2
+        "start": -1
       },
       "summary": {
         "population": {
